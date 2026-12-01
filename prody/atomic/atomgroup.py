@@ -1314,6 +1314,21 @@ class AtomGroup(Atomic):
         # pair first is what makes the two spellings collapse into one, and it
         # is also what guarantees i < j in the '%d %d' keys of _bondIndex.
         # np.unique sorts the rows itself, so no separate row sort is needed.
+        if bondOrders is not None:
+            if len(bondOrders) != len(bonds):
+                raise ValueError('invalid bond order list, bond and bond '
+                                 'order length mismatch')
+            # Keep each order with its own bond, by pair, BEFORE the rows are
+            # sorted and de-duplicated below.  A positional list cannot survive
+            # that: np.unique reorders the rows, so orders handed in for one
+            # bond would be stored against another, silently turning e.g. a
+            # double bond into a triple.  It also shortens the array when a
+            # bond is given twice, which then failed setBondOrders' own length
+            # check for input that was fine.
+            orderOf = {}
+            for (i, j), order in zip(bonds, bondOrders):
+                orderOf['%d %d' % (min(i, j), max(i, j))] = order
+
         bonds.sort(1)
         bonds = np.unique(bonds, axis=0)
 
@@ -1327,7 +1342,11 @@ class AtomGroup(Atomic):
         self._bonds = bonds
         self._fragments = None
 
-        self.setBondOrders(bondOrders)
+        if bondOrders is None:
+            self.setBondOrders(None)
+        else:
+            self.setBondOrders([orderOf['%d %d' % (b[0], b[1])]
+                                for b in bonds])
             
     def numBonds(self):
         """Returns number of bonds.  Use :meth:`setBonds` or 
