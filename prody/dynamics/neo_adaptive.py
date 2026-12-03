@@ -64,6 +64,7 @@ DEFAULT_CONTACT_ON = 4.5    # contact-aware network on by default; pass contact_
 DEFAULT_CONTACT_K = 10.0
 DEFAULT_SOFT_FILTER = 3.0         # stiffness filter on by default (soft modes first); soft_filter=0 gives the standard driver
 DEFAULT_SOFT_FILTER_ADAPT = True  # relax the filter on steps that cannot progress without stiffer contributions
+DEFAULT_SUPERPOSED_RMSD = True    # every RMSD to the target after superposition (shape only); False reproduces earlier runs
 
 __all__ = ['calcNeoAdaptiveANM']
 
@@ -179,6 +180,7 @@ def _resolve_defaults(kwargs):
     kwargs['contact_k'] = float(_opt(kwargs, 'contact_k', DEFAULT_CONTACT_K))
     kwargs['soft_filter'] = float(_opt(kwargs, 'soft_filter', DEFAULT_SOFT_FILTER))
     kwargs['soft_filter_adapt'] = bool(_opt(kwargs, 'soft_filter_adapt', DEFAULT_SOFT_FILTER_ADAPT))
+    kwargs['superposed_rmsd'] = bool(_opt(kwargs, 'superposed_rmsd', DEFAULT_SUPERPOSED_RMSD))
     return kwargs
 
 
@@ -424,7 +426,7 @@ def checkInput(a, b, **kwargs):
     if not kwargs.get('aligned', False):
         coordsA, _ = superpose(coordsA, coordsB, weights)
 
-    rmsd = _rmsd_to(coordsA, coordsB, weights, bool(kwargs.get('superposed_rmsd', False)))
+    rmsd = _rmsd_to(coordsA, coordsB, weights, bool(_opt(kwargs, 'superposed_rmsd', DEFAULT_SUPERPOSED_RMSD)))
     LOGGER.info('Initialized Adaptive ANM with RMSD {:4.3f}\n'.format(rmsd))
 
     return coordsA, coordsB, title, atoms, weights, maskA, maskB, rmsd
@@ -717,7 +719,7 @@ def calcStep(initial, target, n_modes, ensemble, defvecs, rmsds, Fmin,
     risk_topk      = int(kwargs.get('risk_topk', 8))
     model          = kwargs.get('model', 'anm')
     target_rmsd    = float(kwargs.get('target_rmsd', 1.0))
-    superposed_rmsd = bool(kwargs.get('superposed_rmsd', False))   # measure RMSD to the target after superposition
+    superposed_rmsd = bool(_opt(kwargs, 'superposed_rmsd', DEFAULT_SUPERPOSED_RMSD))   # measure RMSD to the target after superposition
     meaningful_rmsd_improve = float(
         kwargs.get('meaningful_rmsd_improve', max(0.05, 0.05 * target_rmsd))
     )
@@ -1532,12 +1534,13 @@ def calcNeoAdaptiveANM(a, b, n_steps=100, mode=AANM_ONEWAY, **kwargs):
     :kwarg f: step factor, default 0.2
     :kwarg target_rmsd: RMSD at which the path counts as converged, default 1.0
     :kwarg superposed_rmsd: measure every RMSD to the target after superposition
-        (shape only), default **False**. ANM modes carry no rigid-body motion,
+        (shape only), default **True**. ANM modes carry no rigid-body motion,
         so a rotation that builds up along the path is never removed; without
         superposition it keeps the RMSD above *target_rmsd* although the shapes
         have met. The RMSD drives the stop tests, the mode budget (Fmin), the
         acceptance of each step and the rewinds, so the option changes the
-        path; the coordinates themselves are never superposed.
+        path; the coordinates themselves are never superposed. Pass **False**
+        to reproduce runs made before this became the default.
     :kwarg min_rmsd_diff: stop when the last RMSD changes are all smaller than
         this, default 0.0 (off)
     :kwarg min_rmsd_improve: stop when a step improves the RMSD by less than
@@ -1545,7 +1548,8 @@ def calcNeoAdaptiveANM(a, b, n_steps=100, mode=AANM_ONEWAY, **kwargs):
     :kwarg min_rmsd_step: smallest accepted RMSD step, in A, default 0.0
     :kwarg max_backtracks: how many times a failing step is shortened, default 5
     :kwarg max_rewinds: how many times the path may return to an earlier
-        accepted state, default 3
+        accepted state, by default max(3, RMSD0 / 3 A rounded down), RMSD0 being
+        the starting RMSD
 
     **Output**
 
@@ -1555,7 +1559,8 @@ def calcNeoAdaptiveANM(a, b, n_steps=100, mode=AANM_ONEWAY, **kwargs):
     Every accepted step keeps virtual bonds within *adj_max* and non-bonded
     residues apart by at least *clash_min*. For large rearrangements that the
     soft-first driver cannot complete, run again with ``soft_filter=0`` and keep
-    the path that ends closer to the target.
+    the path that ends closer to the target (in the published runs, whenever the
+    soft-first path ends more than 1.05 A from the target).
 
     Each geometric correction is logged as a share of the mode step. Report this
     share with the path; if it exceeds about 30%, the constraints rather than the

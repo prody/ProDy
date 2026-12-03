@@ -1,16 +1,19 @@
 # -*- coding: utf-8 -*-
 """This module defines the generalized anisotropic network model,
 :class:`.genANM`, that augments the classical ANM pairwise Hessian with
-virtual-bond angle and signed virtual-bond dihedral stiffness along the Calpha
-trace, plus an optional Cartesian curvature regularizer.
+virtual-bond length, virtual-bond angle and signed virtual-bond dihedral
+stiffness along the Calpha trace, plus an optional Cartesian curvature
+regularizer.
 
-The angle and torsion terms are assembled as positive-semidefinite rank-one
+The bond, angle and torsion terms are assembled as positive-semidefinite rank-one
 gradient outer products built from rigid-body-invariant internal coordinates, so
-they do not lift the six rigid-body zero modes.  The optional curvature term is a
+they do not lift the six rigid-body zero modes, and, being positive
+semidefinite, they cannot create new ones.  The optional curvature term is a
 Cartesian second-difference penalty; it preserves translations but not rotations,
 so it reduces the exact zero-mode count from six to three.
 
-Consequences for the zero-mode count of a connected, non-degenerate structure:
+Consequences for the zero-mode count of a structure whose ANM network has only
+the six rigid-body zero modes (any non-negative bond, angle and torsion constants):
 
   * ``kappa == 0``  ->  6 exact zero modes (3 translations + 3 rotations)
   * ``kappa != 0``  ->  3 exact zero modes (3 translations)
@@ -20,7 +23,7 @@ the corresponding number of trivial modes through :meth:`.genANM.numZeros`, and 
 :meth:`.genANM.calcModes` passes that count to the eigensolver so that the correct
 number of trivial modes is skipped regardless of ``kappa``.
 
-When ``k_theta == k_phi == kappa == 0`` the model reduces exactly to the classical
+When ``k_bond == k_theta == k_phi == kappa == 0`` the model reduces exactly to the classical
 ANM built with the same cutoff, spring constant, and sequential-pair convention.
 """
 
@@ -513,9 +516,9 @@ class genANM(ANM):
         ============= ======= ======================================================
 
         With the default ``kappa=0.0`` the six rigid-body zero modes are
-        preserved.  Set ``kappa`` (for example 20.0) to add curvature damping for
-        static mobility analyses, in which case only three zero modes remain and
-        :meth:`.calcModes` skips three trivial modes accordingly."""
+        preserved.  A nonzero ``kappa`` is kept for comparison with earlier
+        analyses only; it lifts the three rotational zero modes, in which case
+        :meth:`.calcModes` skips three trivial modes instead of six."""
 
         try:
             coords_arr = (coords._getCoords() if hasattr(coords, '_getCoords')
