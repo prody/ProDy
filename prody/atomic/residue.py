@@ -146,7 +146,7 @@ class Residue(AtomSubset):
         chain = self.getChain()
         if chain is None:
             if self._selstr:
-                return 'resnum {0}{1} and ({1})'.format(
+                return 'resnum {0}{1} and ({2})'.format(
                             self.getResnum(), icode, self._selstr)
             else:
                 return 'resnum {0}{1}'.format(self.getResnum(), icode)
