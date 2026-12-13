@@ -27,7 +27,7 @@ def parseCCD(ids):
         try:
             handle = openURL(id_url)
         except Exception as err:
-            LOGGER.warn('download failed ({1}).'.format(str(err)))
+            LOGGER.warn('download failed ({0}).'.format(str(err)))
         else:
             data = handle.read()
             if len(data):

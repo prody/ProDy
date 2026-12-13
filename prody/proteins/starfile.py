@@ -1001,7 +1001,7 @@ def parseImagesFromSTAR(particlesSTAR, **kwargs):
             if saveDirectory is not None:
                 np.save('{0}/{1}'.format(saveDirectory, i), image)
             else:
-                np.save('{1}'.format(i), image)
+                np.save('{0}'.format(i), image)
 
         if rotateImages:
             if particlesSTAR._prog == 'RELION':
