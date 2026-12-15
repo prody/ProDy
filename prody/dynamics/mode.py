@@ -153,7 +153,7 @@ class VectorBase(object):
         try:
             result = self._getArray() ** other
         except Exception as err:
-            raise TypeError('{0} is not a scalar ({0})'
+            raise TypeError('{0} is not a scalar ({1})'
                             .format(other, str(err)))
         else:
             return Vector(result, '({0})**{1}'.format(str(self), other),
