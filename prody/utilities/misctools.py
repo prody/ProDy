@@ -184,10 +184,10 @@ def rangeString(lint, sep=' ', rng=' to ', exc=False, pos=True):
        rangeString(lint, ',', ':', exc=True)"""
 
     ints = unique(lint)
+    if pos and len(ints) and ints[0] < 0:
+        ints = ints[ints > -1]
     if len(ints) == 0:
         return ''
-    if pos and ints[0] < 0:
-        ints = ints[ints > -1]
 
     prev = ints[0]
     lint = [[prev]]
