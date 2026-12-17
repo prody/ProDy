@@ -14,6 +14,12 @@ class TestRangeString(TestCase):
         self.assertEqual(rangeString(list(range(-5, 10)), pos=False),
                          '-5 to 9')
 
+    def testNegativeOnly(self):
+
+        self.assertEqual(rangeString([-3, -2, -1]), '')
+        self.assertEqual(rangeString([-3, -2, -1], pos=False), '-3 to -1')
+        self.assertEqual(rangeString([-1, 0, 1]), '0 to 1')
+
     def testGapped(self):
 
         self.assertEqual(rangeString(list(range(-5, 10)) +
