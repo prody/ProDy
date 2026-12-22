@@ -55,10 +55,11 @@ def evol_merge(*msa, **kwargs):
     if len(msa) < 2:
         raise ValueError('multiple msa filenames must be specified')
     msaobj = []
-    try:
-        msaobj = [parseMSA(fn) for fn in msa]
-    except:
-        raise IOError('failed to parse {0}'.format(fn))
+    for fn in msa:
+        try:
+            msaobj.append(parseMSA(fn))
+        except:
+            raise IOError('failed to parse {0}'.format(fn))
 
     msafile = MSAFile(msa[0])
 
