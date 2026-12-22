@@ -106,125 +106,128 @@ def saveEnsemble(ensemble, filename=None, **kwargs):
 
 def loadEnsemble(filename, **kwargs):
     """Returns ensemble instance loaded from *filename*.  This function makes
-    use of :func:`~numpy.load` function.  See also :func:`saveEnsemble`"""
+    use of :func:`~numpy.load` function.  By default ``allow_pickle=False`` is
+    used to prevent arbitrary code execution when loading untrusted files; pass
+    ``allow_pickle=True`` explicitly only for trusted ensemble files that
+    contain pickled object attributes (such as ``_atoms``, ``_msa``, or
+    ``_data``).  See also :func:`saveEnsemble`"""
 
-    if not 'encoding' in kwargs:
+    if 'encoding' not in kwargs:
         kwargs['encoding'] = 'latin1'
-    
-    if not 'allow_pickle' in kwargs:
-        kwargs['allow_pickle'] = True
 
-    attr_dict = np.load(filename, **kwargs)
-    if '_weights' in attr_dict:
-        weights = attr_dict['_weights']
-    else:
-        weights = None  
+    if 'allow_pickle' not in kwargs:
+        kwargs['allow_pickle'] = False
 
-    # backward compatibility
-    try:
-        type_ = attr_dict['_type']
-    except KeyError:
-        if weights is not None and weights.ndim == 3:
-            type_ = 'PDBEnsemble'
+    with np.load(filename, **kwargs) as attr_dict:
+        if '_weights' in attr_dict:
+            weights = attr_dict['_weights']
         else:
-            type_ = 'Ensemble'
+            weights = None
 
-    try:
-        title = attr_dict['_title']
-    except KeyError:
+        # backward compatibility
         try:
-            title = attr_dict['_name']
+            type_ = attr_dict['_type']
         except KeyError:
-            title = None
-            
-    if isinstance(title, np.ndarray):
-        title = title.item()
+            if weights is not None and weights.ndim == 3:
+                type_ = 'PDBEnsemble'
+            else:
+                type_ = 'Ensemble'
 
-    if not isinstance(title, str) and title is not None:
         try:
-            title = title.decode()
-        except AttributeError:
-            title = str(title)
+            title = attr_dict['_title']
+        except KeyError:
+            try:
+                title = attr_dict['_name']
+            except KeyError:
+                title = None
 
-    if type_ == 'PDBEnsemble':
-        ensemble = PDBEnsemble(title)
-    elif type_ == 'ClustENM':
-        ensemble = ClustENM(title)
-    else:
-        ensemble = Ensemble(title)
+        if isinstance(title, np.ndarray):
+            title = title.item()
 
-    ensemble.setCoords(attr_dict['_coords'])
-    confs = attr_dict['_confs']
-    if type_ == 'PDBEnsemble':
-        ensemble.addCoordset(confs, weights)
-        if '_identifiers' in attr_dict.files:
-            ensemble._labels = list(attr_dict['_identifiers'])
-        if '_labels' in attr_dict.files:
-            ensemble._labels = list(attr_dict['_labels'])
-        if ensemble._labels:
-            for i, label in enumerate(ensemble._labels):
-                if not isinstance(label, str):
-                    try:
-                        ensemble._labels[i] = label.decode()
-                    except AttributeError:
-                        ensemble._labels[i] = str(label)
-        if '_trans' in attr_dict.files:
-            ensemble._trans = attr_dict['_trans']
-        if '_msa' in attr_dict.files:
-            ensemble._msa = attr_dict['_msa'][0]
-    else:
-        if type_ == 'ClustENM':
-            attrs = ['_ph', '_cutoff', '_gamma', '_n_modes', '_n_confs',
-                    '_rmsd', '_n_gens', '_maxclust', '_threshold', '_sol',
-                    '_sim', '_temp', '_t_steps', '_outlier', '_mzscore', '_v1',
-                    '_parallel', '_idx_ca', '_n_ca', '_cycle', '_time', '_targeted',
-                    '_tmdk', '_cc']
-        if have_openmm:
-            attrs.extend(['_topology', '_position'])
-            
-            
-            for attr in attrs:
-                if attr in attr_dict.files:
-                    setattr(ensemble, attr, attr_dict[attr])
- 
-        ensemble.addCoordset(confs)
-        if weights is not None:
-            ensemble.setWeights(weights)
+        if not isinstance(title, str) and title is not None:
+            try:
+                title = title.decode()
+            except AttributeError:
+                title = str(title)
 
-    if '_atoms' in attr_dict:
-        atoms = attr_dict['_atoms'][0]
-
-        if isinstance(atoms, AtomGroup):
-            ag = atoms
+        if type_ == 'PDBEnsemble':
+            ensemble = PDBEnsemble(title)
+        elif type_ == 'ClustENM':
+            ensemble = ClustENM(title)
         else:
-            ag = atoms._ag
+            ensemble = Ensemble(title)
 
-        if not hasattr(ag, '_bondOrders'):
-            ag._bondOrders = None
+        ensemble.setCoords(attr_dict['_coords'])
+        confs = attr_dict['_confs']
+        if type_ == 'PDBEnsemble':
+            ensemble.addCoordset(confs, weights)
+            if '_identifiers' in attr_dict.files:
+                ensemble._labels = list(attr_dict['_identifiers'])
+            if '_labels' in attr_dict.files:
+                ensemble._labels = list(attr_dict['_labels'])
+            if ensemble._labels:
+                for i, label in enumerate(ensemble._labels):
+                    if not isinstance(label, str):
+                        try:
+                            ensemble._labels[i] = label.decode()
+                        except AttributeError:
+                            ensemble._labels[i] = str(label)
+            if '_trans' in attr_dict.files:
+                ensemble._trans = attr_dict['_trans']
+            if '_msa' in attr_dict.files:
+                ensemble._msa = attr_dict['_msa'][0]
+        else:
+            if type_ == 'ClustENM':
+                attrs = ['_ph', '_cutoff', '_gamma', '_n_modes', '_n_confs',
+                        '_rmsd', '_n_gens', '_maxclust', '_threshold', '_sol',
+                        '_sim', '_temp', '_t_steps', '_outlier', '_mzscore', '_v1',
+                        '_parallel', '_idx_ca', '_n_ca', '_cycle', '_time', '_targeted',
+                        '_tmdk', '_cc']
+                if have_openmm:
+                    attrs.extend(['_topology', '_position'])
 
-        if not hasattr(ag, '_bondIndex'):
-            ag._bondIndex = None
+                for attr in attrs:
+                    if attr in attr_dict.files:
+                        setattr(ensemble, attr, attr_dict[attr])
 
-        data = ag._data
+            ensemble.addCoordset(confs)
+            if weights is not None:
+                ensemble.setWeights(weights)
 
-        for key in data:
-            arr = data[key]
-            char = arr.dtype.char
-            if char in 'SU' and char != DTYPE:
-                arr = arr.astype(str)
-                data[key] = arr
-    else:
-        atoms = None
-    ensemble.setAtoms(atoms)
+        if '_atoms' in attr_dict:
+            atoms = attr_dict['_atoms'][0]
 
-    if '_indices' in attr_dict:
-        indices = attr_dict['_indices']
-    else:
-        indices = None
-    ensemble._indices = indices
+            if isinstance(atoms, AtomGroup):
+                ag = atoms
+            else:
+                ag = atoms._ag
 
-    if '_data' in attr_dict:
-        ensemble._data = attr_dict['_data'][0]
+            if not hasattr(ag, '_bondOrders'):
+                ag._bondOrders = None
+
+            if not hasattr(ag, '_bondIndex'):
+                ag._bondIndex = None
+
+            data = ag._data
+
+            for key in data:
+                arr = data[key]
+                char = arr.dtype.char
+                if char in 'SU' and char != DTYPE:
+                    arr = arr.astype(str)
+                    data[key] = arr
+        else:
+            atoms = None
+        ensemble.setAtoms(atoms)
+
+        if '_indices' in attr_dict:
+            indices = attr_dict['_indices']
+        else:
+            indices = None
+        ensemble._indices = indices
+
+        if '_data' in attr_dict:
+            ensemble._data = attr_dict['_data'][0]
 
     return ensemble
 
