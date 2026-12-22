@@ -1710,7 +1710,7 @@ class Select(object):
             try:
                 repeat = int(token)
             except TypeError:
-                return None, SelectionError(sel, loc, '{0} in {0} could not '
+                return None, SelectionError(sel, loc, '{0} in {1} could not '
                     'be converted to an integer'.format(token, repr(label)),
                     [label])
             else:
