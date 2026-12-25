@@ -468,6 +468,24 @@ ATOM 2 C CA . ASP A CA ASP A 1 59 ? 1.1 2.1 3.1 1.00 11.00 1
         self.assertEqual(ag.numCoordsets(), self.multi['models'],
             'parsePDB failed to parse correct number of coordsets ({0}) with altloc "all"'.format(self.multi['models']))
 
+    def testAltlocAllSingleModel(self):
+        """Test reading one model of a multi-model file with altloc='all'."""
+
+        path = pathDatafile(self.multi['file'])
+
+        ag = parseMMCIF(path, altloc="all")
+        for model in (1, self.multi['models']):
+            one = parseMMCIF(path, altloc="all", model=model)
+            self.assertEqual(one.numAtoms(), self.multi['atoms'],
+                'parseMMCIF failed to parse correct number of atoms '
+                'for model {0} with altloc "all"'.format(model))
+            self.assertEqual(one.numCoordsets(), 1,
+                'parseMMCIF failed to parse one coordset '
+                'for model {0} with altloc "all"'.format(model))
+            assert_allclose(one.getCoords(), ag.getCoordsets(model - 1),
+                err_msg='parseMMCIF failed to parse correct coords '
+                        'for model {0} with altloc "all"'.format(model))
+
     def testStopScipion(self):
         """Test number of coordinate sets and atoms for PyMOL CIF file with altloc='all'."""
 
