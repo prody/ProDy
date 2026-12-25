@@ -457,6 +457,49 @@ ATOM 2 C CA . ASP A CA ASP A 1 59 ? 1.1 2.1 3.1 1.00 11.00 1
         assert_allclose(hisB234.getAnisous(), self.altlocs['anisousA'],
             err_msg='parsePDB failed to have right His B234 CA atoms getAnisous A with altloc "all"')
 
+    def testAltlocDefaultMultiModels(self):
+        """Test multi-model file with altlocs and default altloc."""
+
+        path = os.path.join(TEMPDIR, 'multi_model_altlocs.cif')
+        with open(path, 'w') as out:
+            out.write("""data_multi_model_altlocs
+#
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_alt_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.auth_seq_id
+_atom_site.auth_asym_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.pdbx_PDB_model_num
+ATOM 1 N N  . ALA A 1 A 0.0 0.0 0.0 1
+ATOM 2 C CA A ALA A 1 A 1.5 0.0 0.0 1
+ATOM 3 C CA B ALA A 1 A 1.5 0.5 0.0 1
+ATOM 4 N N  . ALA A 1 A 0.1 0.0 0.0 2
+ATOM 5 C CA A ALA A 1 A 1.6 0.0 0.0 2
+ATOM 6 C CA B ALA A 1 A 1.6 0.5 0.0 2
+#
+""")
+
+        ag = parseMMCIF(path)
+        self.assertEqual(ag.numAtoms(), 2,
+            'parseMMCIF failed to parse correct number of atoms '
+            'for multi-model with altlocs')
+        self.assertEqual(ag.numCoordsets(), 2,
+            'parseMMCIF failed to parse correct number of coordsets '
+            'for multi-model with altlocs')
+        assert_allclose(ag.getCoordsets(),
+            [[[0.0, 0.0, 0.0], [1.5, 0.0, 0.0]],
+             [[0.1, 0.0, 0.0], [1.6, 0.0, 0.0]]],
+            err_msg='parseMMCIF failed to parse correct coords '
+                    'for multi-model with altlocs')
+
     def testAltlocAllMultiModels(self):
         """Test number of coordinate sets and atoms for multi-model case with altloc='all'."""
 
