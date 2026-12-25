@@ -621,6 +621,10 @@ def _parseMMCIFLines(atomgroup, lines, model, chain, subset,
     if np.all(mask == False):
         mask = (altlocs == altlocs[0])
 
+    if model is None:
+        # count only the atoms that are kept
+        modelSize = mask[:acount].sum()//nModels
+
     if addcoords:
         atomgroup.addCoordset(coordinates[mask][:modelSize])
     else:
