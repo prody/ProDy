@@ -566,12 +566,12 @@ def calcMSF(coordsets):
                             'object with `getCoordsets` method')
         if ndim != 3 or shape[0] == 1:
             raise ValueError('coordsets must contain multiple sets')
-        msf = var(coordsets, 0).sum(1)
+        msf = var(coordsets, 0, dtype=float).sum(1)
     else:
         nfi = coordsets.nextIndex()
         natoms = coordsets.numSelected()
-        total = zeros((natoms, 3))
-        sqsum = zeros((natoms, 3))
+        mean = zeros((natoms, 3))
+        m2 = zeros((natoms, 3))
 
         LOGGER.progress('Evaluating {0} frames from {1}:'
                         .format(ncsets, str(coordsets)), ncsets,
@@ -581,12 +581,15 @@ def calcMSF(coordsets):
         for frame in coordsets:
             frame.superpose()
             coords = frame._getCoords()
-            total += coords
-            sqsum += coords ** 2
+            # Welford's update avoids cancellation for small fluctuations
+            # around a large coordinate and needs only the current frame.
             ncsets += 1
+            delta = coords - mean
+            mean += delta / ncsets
+            m2 += delta * (coords - mean)
             LOGGER.update(ncsets, label='_prody_calcMSF')
         LOGGER.finish()
-        msf = (sqsum/ncsets - (total/ncsets)**2).sum(1)
+        msf = m2.sum(1) / ncsets
         coordsets.goto(nfi)
     return msf
 
