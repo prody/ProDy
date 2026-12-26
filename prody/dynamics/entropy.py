@@ -141,10 +141,10 @@ def calcOverallNetEntropyTransfer(model, turbo=False):
     overallNetEntropyTransfer = np.zeros((n_atoms,n_atoms))
 
     LOGGER.timeit('_num_int')
+    integrate = np.trapezoid if hasattr(np, 'trapezoid') else np.trapz
     for i in range(n_atoms):
-        for j in range(n_atoms):
-            if i != j:
-                overallNetEntropyTransfer[i,j] = np.trapz(netEntropyTransfer[:,i,j],taus)
+        overallNetEntropyTransfer[i] = integrate(netEntropyTransfer[:, i, :], taus, axis=0)
+    np.fill_diagonal(overallNetEntropyTransfer, 0.0)
     LOGGER.report('Numerical integration is completed in %.1fs.',
                   '_num_int')
 
