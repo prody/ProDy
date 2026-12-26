@@ -530,6 +530,9 @@ def isListLike(a):
 
 def getDistance(coords1, coords2, unitcell=None):
 
+    if asarray(coords1).dtype.kind in 'iu' or asarray(coords2).dtype.kind in 'iu':
+        coords1 = asarray(coords1, dtype=float)
+        coords2 = asarray(coords2, dtype=float)
     diff = coords1 - coords2
     if unitcell is not None:
         diff = subtract(diff, round(diff/unitcell)*unitcell, diff)
