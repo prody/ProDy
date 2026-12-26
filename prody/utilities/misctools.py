@@ -630,9 +630,9 @@ def makeSymmetric(M):
     U = triu(M, k=1)
     L = tril(M, k=-1)
 
-    if U.sum() == 0:
+    if not U.any():
         M += L.T
-    elif L.sum() == 0:
+    elif not L.any():
         M += U.T
     else:
         M = (M + M.T) / 2.
