@@ -401,7 +401,7 @@ def getWeights(pdb):
 
     weights = zeros(len(pdb))
     for i in range(len(pdb)):
-        weights[i]=pdb[i].getMassess()
+        weights[i] = pdb[i].getMasses()
     return weights
 
 
