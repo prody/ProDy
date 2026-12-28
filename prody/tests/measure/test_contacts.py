@@ -101,6 +101,22 @@ class TestNeighbors(unittest.TestCase):
                                        format='arr') <= UCA_RADIUS).sum()
         assert_equal(len(neighbors), n_neighbors)
 
+    def testSeqsepTwoSets(self):
+
+        seqsep = 3
+        for split in [UCA.numAtoms() // 2, 5]:
+            atoms1 = UCA[:split].copy()
+            atoms2 = UCA[split:].copy()
+            neighbors = [(a.getResnum(), b.getResnum()) for a, b, d in
+                         findNeighbors(atoms1, UCA_RADIUS, atoms2,
+                                       seqsep=seqsep)]
+            expected = [(a.getResnum(), b.getResnum())
+                        for a in atoms1.iterAtoms()
+                        for b in atoms2.iterAtoms()
+                        if calcDistance(a, b) <= UCA_RADIUS and
+                        abs(a.getResnum() - b.getResnum()) >= seqsep]
+            assert_equal(sorted(neighbors), sorted(expected))
+
     def testPBCCoordArgumentSwitching(self):
 
         dist = 12.
