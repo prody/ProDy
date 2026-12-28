@@ -133,3 +133,39 @@ class TestAtomIterations(unittest.TestCase):
 
         sel = AtomMap(ATOMS, range(10), mapping=range(10), dummies=[10,11])
         self.assertEqual(len(list(sel.iterAtoms())), sel.numAtoms())
+
+
+class TestInferBonds(unittest.TestCase):
+
+    def setUp(self):
+
+        self.atoms = parseDatafile('1ubi')
+
+    def testBruteForce(self):
+        """Compare inferred bonds with a search over all pairs of atoms."""
+
+        coords = self.atoms.getCoords()
+        distances = buildDistMatrix(coords)
+        for max_bond, min_bond in [(1.6, 0), (2.0, 1.4)]:
+            expected = [(i, j) for i, j in zip(*distances.nonzero())
+                        if i < j and min_bond < distances[i, j] <= max_bond]
+            bonds = self.atoms.inferBonds(max_bond, min_bond)
+            self.assertEqual([tuple(bond.getIndices()) for bond in bonds],
+                             expected)
+            assert_equal(self.atoms._bonds, expected)
+
+    def testSetBonds(self):
+
+        self.assertGreater(len(self.atoms.inferBonds(set_bonds=False)), 0)
+        self.assertIsNone(self.atoms.getBonds())
+
+    def testNoBonds(self):
+
+        self.assertEqual(len(self.atoms.inferBonds(max_bond=0.1)), 0)
+        self.assertIsNone(self.atoms.getBonds())
+
+    def testNoCoordinates(self):
+
+        atoms = AtomGroup()
+        atoms.setNames(['N', 'CA'])
+        self.assertRaises(AttributeError, atoms.inferBonds)

@@ -1349,16 +1349,19 @@ class AtomGroup(Atomic):
     def inferBonds(self, max_bond=1.6, min_bond=0, set_bonds=True):
         """Returns bonds based on distances **max_bond** and **min_bond**."""
 
-        bonds = []
-        for atom_i in self.iterAtoms():
-            sele = self.select('index > {0} and exwithin {1} of index {0}'
-                               .format(atom_i.getIndex(), max_bond))
-            if sele is not None:
-                for atom_j in sele.iterAtoms():
-                    distance = getDistance(atom_i.getCoords(),
-                                           atom_j.getCoords())
-                    if distance > min_bond:
-                        bonds.append([atom_i._index, atom_j._index])
+        kdtree = self._getKDTree()
+        if kdtree is None:
+            raise AttributeError('coordinates are not set')
+        kdtree.search(max_bond)
+        pairs = kdtree.getIndices()
+        if pairs is None:
+            bonds = np.empty((0, 2), int)
+        else:
+            pairs.sort(axis=1)
+            coords = self._getCoords()
+            distances = getDistance(coords[pairs[:, 0]], coords[pairs[:, 1]])
+            bonds = pairs[distances > min_bond]
+            bonds = bonds[np.lexsort((bonds[:, 1], bonds[:, 0]))]
 
         if set_bonds:
             self.setBonds(bonds)
