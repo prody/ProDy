@@ -276,7 +276,7 @@ def iterNeighbors(atoms, radius, atoms2=None, unitcell=None, seqsep=None):
                         if a1 is None:
                             a1 = Atom(ag, index(i), acsi)
                             _dict[i] = a1
-                        if seqsep is None or abs(a1.getResnum() - a2.getResnum()) < seqsep:
+                        if seqsep is None or abs(a1.getResnum() - a2.getResnum()) >= seqsep:
                             yield (a1, a2, r)
         else:
             kdtree = KDTree(coords2, unitcell=unitcell, none=list)
@@ -295,7 +295,7 @@ def iterNeighbors(atoms, radius, atoms2=None, unitcell=None, seqsep=None):
                         if a2 is None:
                             a2 = Atom(ag2, index2(i), acsi2)
                             _dict[i] = a2
-                        if seqsep is None or abs(a1.getResnum() - a2.getResnum()) < seqsep:
+                        if seqsep is None or abs(a1.getResnum() - a2.getResnum()) >= seqsep:
                             yield (a1, a2, r)
 
 
