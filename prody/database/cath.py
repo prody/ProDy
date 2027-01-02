@@ -300,7 +300,7 @@ class CATHDB(ET.ElementTree):
     def reset(self):
         # by removing the immediate children of root, 
         # all the descendants will be removed
-        for child in self.root:
+        for child in list(self.root):
             self.root.remove(child)
 
         self._unclassified = {}
@@ -341,7 +341,7 @@ class CATHDB(ET.ElementTree):
             tree = ET.parse(source)
         elif type_ == 2:
             LOGGER.info('Parsing input string...')
-            tree = ET.fromstring(source)
+            tree = ET.ElementTree(ET.fromstring(source))
 
         # post-processing
         if type_ > 0:

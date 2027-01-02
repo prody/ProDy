@@ -35,3 +35,13 @@ class TestCATH(unittest.TestCase):
         
         self.assertEqual(len(node), 5,
                          'cath.root.getchildren failed to return 5 elements')
+
+    def testUpdateTwice(self):
+        """Test parsing a string, and that updating replaces the old entries."""
+
+        source = '<root><id.1 name="a"/><id.2 name="b"/><id.3 name="c"/></root>'
+        db = CATHDB(source)
+        self.assertEqual(len(db.root), 3)
+
+        db.update()
+        self.assertEqual(len(db.root), 3)
