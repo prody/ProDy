@@ -5,7 +5,8 @@ from numpy.testing import assert_array_equal, assert_equal, assert_allclose
 from numpy.random import rand, randint
 
 from prody.dynamics import sdarray
-from prody.dynamics.signature import ModeEnsemble
+from prody.dynamics.signature import (ModeEnsemble, saveModeEnsemble,
+                                      loadModeEnsemble)
 
 from prody.tests import unittest
 from prody.tests.datafiles import parseDatafile
@@ -265,3 +266,41 @@ class TestSignatureOverlapsSignDy(unittest.TestCase):
                 ov = calcSignatureOverlaps(me[:, :k], ref_model=ref[:k],
                                            diag=False)
                 self.assertEqual(ov.shape, (k, k, self.n_sets, 1))
+
+
+class TestModeEnsembleSaveLoad(unittest.TestCase):
+    """Regression test for #1841: saveModeEnsemble crashed on modern
+    NumPy because ragged lists were passed to savez_compressed."""
+
+    def testSaveLoadRoundTrip(self):
+        import os
+        import tempfile
+
+        ca = parseDatafile('pdb1ake').select('calpha')
+        me = ModeEnsemble('roundtrip')
+        for label in ('first', 'second'):
+            anm = ANM()
+            anm.buildHessian(ca)
+            anm.calcModes(n_modes=3, zeros=False)
+            me.addModeSet(anm[:3], label=label, matched=True)
+        me._weights = np.array([0.25, 0.75])
+
+        me._atoms = ca.getAtomGroup()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            filename = saveModeEnsemble(
+                me, filename=os.path.join(tmpdir, 'roundtrip'))
+            loaded = loadModeEnsemble(filename)
+            filename_atoms = saveModeEnsemble(
+                me, filename=os.path.join(tmpdir, 'roundtrip_atoms'),
+                atoms=True)
+            loaded_atoms = loadModeEnsemble(filename_atoms)
+
+        self.assertEqual(loaded.getTitle(), 'roundtrip')
+        self.assertEqual(len(loaded._modesets), 2)
+        self.assertEqual(loaded._labels, ['first', 'second'])
+        self.assertEqual(loaded._matched, [True, True])
+        assert_array_equal(loaded._weights, np.array([0.25, 0.75]))
+        for orig, back in zip(me._modesets, loaded._modesets):
+            assert_allclose(back.getEigvals(), orig.getEigvals())
+        self.assertEqual(loaded_atoms._atoms.numAtoms(),
+                         me._atoms.numAtoms())

@@ -1925,6 +1925,17 @@ def saveModeEnsemble(mode_ensemble, filename=None, atoms=False, **kwargs):
             if attr == '_modesets':
                 value = list(value)
                 value.append(None)
+            if isinstance(value, list):
+                try:
+                    value = np.asarray(value)
+                except ValueError:
+                    # Ragged lists (e.g. modesets + None) need an explicit
+                    # object array; modern NumPy rejects inhomogeneous
+                    # sequences in savez_compressed. Loader tolist()
+                    # paths already handle object arrays.
+                    arr = np.empty(len(value), dtype=object)
+                    arr[:] = value
+                    value = arr
             attr_dict[attr] = value
 
     if filename is None:
