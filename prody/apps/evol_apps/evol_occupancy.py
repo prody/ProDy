@@ -89,6 +89,7 @@ def evol_occupancy(msa, **kwargs):
 
     import prody
     from prody import parseMSA, calcMSAOccupancy, showMSAOccupancy, writeArray
+    from prody import LOGGER
     from os.path import splitext
 
     prefix = kwargs.get('prefix')
@@ -108,7 +109,7 @@ def evol_occupancy(msa, **kwargs):
         occupancy.append(calcMSAOccupancy(msa, occ='row'))
         occupancy.append(calcMSAOccupancy(msa, occ='col'))
     else:
-        suffix = '_' + occaxis
+        suffix = ['_' + occaxis]
         occupancy.append(calcMSAOccupancy(msa, occ=occaxis))
 
     for i, occ in enumerate(occupancy):
